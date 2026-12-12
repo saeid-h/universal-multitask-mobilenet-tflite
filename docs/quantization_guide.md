@@ -79,21 +79,30 @@ If quantization quality is poor:
 - Consider using a larger alpha for more capacity
 - Some operations may inherently require float (rare)
 
-## Model Size Calculation
+## Model Size
 
-Rough estimates for quantized model sizes:
+Measured on 2026-12-11 with TensorFlow 2.15.1, 224x224x3 input, and Vela 5.0.0 for `ethos-u55-128` (default system config). Every operator in every model ran on the NPU. All models have five heads (`--heads "2,5,5,2,3"`).
 
-- Alpha 0.25 backbone: ~25KB (quantized)
-- Alpha 0.50 backbone: ~100KB (quantized)
-- Alpha 0.75 backbone: ~225KB (quantized)
-- Alpha 1.0 backbone: ~375KB (quantized)
+| Backbone | Width (alpha) | TFLite | Vela flash |
+|---|---|---|---|
+| v1 | 0.25 | 306 KB | 242 KiB |
+| v1 | 0.50 | 962 KB | 867 KiB |
+| v1 | 0.75 | 2,002 KB | 1875 KiB |
+| v1 | 1.00 | 3,424 KB | 3265 KiB |
+| v2 | 0.35 | 628 KB | 539 KiB |
+| v2 | 0.50 | 962 KB | 826 KiB |
+| v2 | 0.75 | 1,705 KB | 1633 KiB |
+| v2 | 1.00 | 2,635 KB | 2370 KiB |
+| v3 | 0.25 | 243 KB | 134 KiB |
+| v3 | 0.50 | 442 KB | 311 KiB |
+| v3 | 0.75 | 767 KB | 597 KiB |
+| v3 | 1.00 | 1,108 KB | 866 KiB |
+| v4 | 0.25 | 475 KB | 335 KiB |
+| v4 | 0.50 | 1,307 KB | 1088 KiB |
+| v4 | 0.75 | 2,571 KB | 2343 KiB |
+| v4 | 1.00 | 4,266 KB | 3863 KiB |
 
-Plus:
-- Each head: ~250 bytes per class (quantized)
-- Quantization overhead: ~5-10KB for scales/zero points
-- Model structure: ~10-20KB
-
-Total size ≈ backbone_size + (sum of head_classes * 250) + overhead
+MobileNetV3-Small is the smallest at every width; V4 at alpha 1.0 is the largest.
 
 ## Deployment Considerations
 
