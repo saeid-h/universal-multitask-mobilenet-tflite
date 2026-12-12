@@ -1,77 +1,67 @@
-# Multi-Head MobileNet Quantization Tool
+# Multi-Head MobileNet (V1-V4) for Edge NPUs
 
-Create quantized MobileNet models with custom multi-head outputs. This tool generates fully quantized TensorFlow Lite models (uint8 input/output) from MobileNet **V1, V2, V3-Small, and V4** architectures with your choice of task heads (classification, regression, embedding, detection, segmentation, keypoint, OCR, …). Models are Vela-compatible by default for Arm Ethos-U NPU deployment.
+**Pick a MobileNet backbone (V1, V2, V3-Small or V4), attach any task heads, and export one fully quantized TFLite model for the Arm Ethos-U NPU.**
 
-Select the backbone with `--backbone {v1,v2,v3,v4}` (default `v3`, which preserves the tool's original behavior).
+One shared backbone with several heads costs far less memory and compute than one model per task on microcontrollers and
+NPUs. This tool builds that model and exports it as a fully integer (uint8 input and output) TensorFlow Lite file that
+compiles with Arm's Vela compiler.
 
-## Quick Start
+![Multi-head MobileNet architecture](docs/images/figure1_architecture.png)
 
-Install dependencies:
-```bash
-pip install tensorflow numpy
-```
+## Features
 
-Create a model with multiple heads:
-```bash
-python src/create_quantized_mobilenet.py \
-    --heads "5,2,3" \
-    --output-dir ./models
-```
+- **Four backbones:** `--backbone {v1,v2,v3,v4}` (default `v3`); V4 uses a custom UIB backbone without ImageNet weights.
+- **Many head types:** classification, regression, embedding, detection, segmentation, keypoint, OCR and more.
+- **Full integer quantization:** uint8 input and output, with your own calibration data if you have it.
+- **Vela-compatible by default:** heads output logits; apply softmax after inference.
+- **Single-output option:** `--unified-output` concatenates the heads for NPUs that need one output tensor, while each head stays trainable.
+- **Train, then quantize:** use it as a Python module, train the heads on your own datasets, then quantize the trained model.
+- **Tested:** a pytest suite in [tests/](tests/) and a script that runs every example.
 
-This creates a model with three heads: 5 classes, 2 classes, and 3 classes, saved as a quantized TFLite file.
-
-For NPUs that require a single output tensor, use the `--unified-output` flag to create a concatenated output while keeping individual heads accessible for training.
-
-## Requirements
-
-- Python 3.7+
-- TensorFlow 2.x
-- NumPy
-
-The script uses the existing models package from this repository.
-
-See [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md) for detailed setup instructions.
-
-## Documentation
-
-Full documentation is available in the [docs/](docs/) directory:
-
-- [Getting Started](docs/getting_started.md) - Installation and first steps
-- [Tutorial](docs/tutorial.md) - Step-by-step guide with examples
-- [Training Guide](docs/training_guide.md) - Using as a module and training with multiple datasets
-- [API Reference](docs/api_reference.md) - Complete parameter documentation
-- [Examples](docs/examples.md) - Various use cases and configurations
-- [Architecture](docs/architecture.md) - How multi-head MobileNet works (shared backbone + heads)
-- [Head Types Reference](docs/head_types_reference.md) - Classification, regression, embedding, and more
-- [Task-Head Reference](docs/task_head_reference.md) - Complete CV task mapping & implementation roadmap
-- [Quantization Guide](docs/quantization_guide.md) - Understanding quantization
-- [Pretrained Weights Reference](docs/pretrained_weights_reference.md) - Which configs support pretrained weights
-- [Troubleshooting](docs/troubleshooting.md) - Common issues and solutions
-
-## Basic Usage
+## Quick start
 
 ```bash
+git clone https://github.com/saeid-h/universal-multitask-mobilenet-tflite.git
+cd universal-multitask-mobilenet-tflite
+pip install -r requirements.txt
+
 python src/create_quantized_mobilenet.py \
     --backbone v3 \
     --alpha 0.25 \
     --input-shape "224x224x3" \
-    --heads "2,5" \
-    --output-dir ./output
+    --heads "5,2,3" \
+    --output-dir ./models
 ```
 
-Try a different backbone:
+Other backbones:
 
 ```bash
-# MobileNetV1 multi-head model
-python src/create_quantized_mobilenet.py --backbone v1 --alpha 0.25 --heads "5,2,3" --output-dir ./output
-
-# MobileNetV2 with a V2-only alpha (0.35)
-python src/create_quantized_mobilenet.py --backbone v2 --alpha 0.35 --heads "5,2,3" --output-dir ./output
-
-# MobileNetV4 (custom UIB backbone; no ImageNet pretrained weights)
-python src/create_quantized_mobilenet.py --backbone v4 --alpha 0.25 --heads "5,2,3" --output-dir ./output
+python src/create_quantized_mobilenet.py --backbone v1 --alpha 0.25 --heads "5,2,3" --output-dir ./models
+python src/create_quantized_mobilenet.py --backbone v2 --alpha 0.35 --heads "5,2,3" --output-dir ./models
+python src/create_quantized_mobilenet.py --backbone v4 --alpha 0.25 --heads "5,2,3" --output-dir ./models
 ```
 
-Output filenames are auto-prefixed with the backbone version (`mnv1_*`, `mnv2_*`, `mnv3_*`, `mnv4_*`).
+Output files are prefixed with the backbone (`mnv1_*` ... `mnv4_*`). To compile one for Ethos-U:
 
-See [docs/getting_started.md](docs/getting_started.md) for more details.
+```bash
+pip install ethos-u-vela
+vela models/mnv3_<name>_int8.tflite --accelerator-config ethos-u55-128
+```
+
+More scenarios are in [examples/](examples/) and [QUICK_CREATE.md](QUICK_CREATE.md).
+
+## Documentation
+
+- [Getting started](docs/getting_started.md) and [tutorial](docs/tutorial.md)
+- [Training guide](docs/training_guide.md): use as a module, train with several datasets
+- [Architecture](docs/architecture.md), [head types](docs/head_types_reference.md) and [task-head map](docs/task_head_reference.md)
+- [Quantization guide](docs/quantization_guide.md) and [pretrained weights](docs/pretrained_weights_reference.md)
+- [API reference](docs/api_reference.md), [examples](docs/examples.md), [troubleshooting](docs/troubleshooting.md)
+
+## Requirements
+
+Python 3.7+, TensorFlow 2.x and NumPy. See [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md).
+
+## License
+
+[MIT](LICENSE)
